@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BigQuery Release Notes Tracker & Broadcaster</title>
+    <meta name="description" content="Stay updated with the latest Google Cloud BigQuery release notes. Easily filter, search, and share updates on Twitter/X with our premium dashboard.">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+    <!-- Main Style Sheet -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="dark-theme">
+    <div class="glow-container">
+        <div class="glow-circle glow-blue"></div>
+        <div class="glow-circle glow-purple"></div>
+    </div>
+
+    <header class="app-header">
+        <div class="header-container">
+            <div class="logo-area">
+                <svg class="logo-icon" viewBox="0 0 24 24" width="32" height="32">
+                    <path fill="currentColor" d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/>
+                </svg>
+                <div class="logo-text">
+                    <h1>BigQuery <span>Release Notes</span></h1>
+                    <p class="subtitle">Real-time Tracker & Social Broadcaster</p>
+                </div>
+            </div>
+            <div class="header-actions">
+                <button id="refresh-btn" class="btn btn-primary" aria-label="Refresh release notes">
+                    <svg class="icon spinner-icon" viewBox="0 0 24 24" width="20" height="20">
+                        <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l.73-.73"/>
+                    </svg>
+                    <span>Refresh Feed</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="app-content">
+        <!-- Stats Section -->
+        <section class="stats-container" aria-label="Release Statistics">
+            <div class="stat-card" id="stat-total">
+                <div class="stat-value">-</div>
+                <div class="stat-label">Total Updates</div>
+            </div>
+            <div class="stat-card border-feature" id="stat-features">
+                <div class="stat-value">-</div>
+                <div class="stat-label">Features</div>
+            </div>
+            <div class="stat-card border-announcement" id="stat-announcements">
+                <div class="stat-value">-</div>
+                <div class="stat-label">Announcements</div>
+            </div>
+            <div class="stat-card border-issue" id="stat-issues">
+                <div class="stat-value">-</div>
+                <div class="stat-label">Issues</div>
+            </div>
+        </section>
+
+        <!-- Search & Filter Controls -->
+        <section class="controls-card" aria-label="Search and Filters">
+            <div class="search-box">
+                <svg class="search-icon" viewBox="0 0 24 24" width="20" height="20">
+                    <circle cx="11" cy="11" r="8" fill="none" stroke="currentColor" stroke-width="2"/>
+                    <path stroke="currentColor" stroke-width="2" stroke-linecap="round" d="m21 21-4.35-4.35"/>
+                </svg>
+                <input type="text" id="search-input" placeholder="Search updates by keyword (e.g. Gemini, partition, embeddings...)" aria-label="Search updates">
+                <button id="clear-search-btn" class="clear-btn" style="display: none;" aria-label="Clear search">
+                    <svg viewBox="0 0 24 24" width="16" height="16">
+                        <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M18 6 6 18M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+            <div class="filters-container">
+                <span class="filter-label">Filter by type:</span>
+                <div class="filter-pills" id="type-filters" role="group" aria-label="Filter updates by type">
+                    <button class="filter-pill active" data-type="all">All Updates</button>
+                    <button class="filter-pill" data-type="Feature">Features</button>
+                    <button class="filter-pill" data-type="Announcement">Announcements</button>
+                    <button class="filter-pill" data-type="Issue">Issues</button>
+                    <button class="filter-pill" data-type="Changed">Changed</button>
+                    <button class="filter-pill" data-type="Deprecated">Deprecated</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Main Feed and List -->
+        <section class="feed-section">
+            <!-- Loading Indicator -->
+            <div id="loading-indicator" class="loading-state" style="display: none;">
+                <div class="loader">
+                    <div class="loader-ring"></div>
+                    <div class="loader-logo">
+                        <svg viewBox="0 0 24 24" width="24" height="24">
+                            <path fill="currentColor" d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2z"/>
+                        </svg>
+                    </div>
+                </div>
+                <h3>Fetching BigQuery Feed...</h3>
+                <p>Retrieving and parsing the latest release notes from Google Cloud docs</p>
+            </div>
+
+            <!-- Error State -->
+            <div id="error-state" class="error-state" style="display: none;">
+                <svg class="error-icon" viewBox="0 0 24 24" width="48" height="48">
+                    <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M12 9v4m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                </svg>
+                <h3>Failed to load release notes</h3>
+                <p id="error-message">An error occurred while connecting to the feed service.</p>
+                <button id="retry-btn" class="btn btn-secondary">Try Again</button>
+            </div>
+
+            <!-- Empty State -->
+            <div id="empty-state" class="empty-state" style="display: none;">
+                <svg class="empty-icon" viewBox="0 0 24 24" width="48" height="48">
+                    <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                </svg>
+                <h3>No updates match your search</h3>
+                <p>Try modifying your keyword search or selecting a different update type filter.</p>
+                <button id="clear-filters-btn" class="btn btn-secondary">Clear Filters</button>
+            </div>
+
+            <!-- Feed List -->
+            <div id="feed-list" class="feed-list">
+                <!-- Cards will be dynamically inserted here -->
+            </div>
+        </section>
+    </main>
+
+    <!-- Tweet / Broadcast Modal -->
+    <div id="tweet-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-title" style="display: none;">
+        <div class="modal-card">
+            <header class="modal-header">
+                <h2 id="modal-title">Broadcast Update</h2>
+                <button id="close-modal-btn" class="close-modal-btn" aria-label="Close modal">
+                    <svg viewBox="0 0 24 24" width="20" height="20">
+                        <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M18 6 6 18M6 6l12 12"/>
+                    </svg>
+                </button>
+            </header>
+            <div class="modal-body">
+                <!-- Real Tweet Simulation Box -->
+                <div class="tweet-preview-container">
+                    <div class="tweet-user-avatar">
+                        <svg viewBox="0 0 24 24" width="32" height="32" class="avatar-svg">
+                            <circle cx="12" cy="12" r="12" fill="#1DA1F2"/>
+                            <path fill="#FFF" d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93z"/>
+                        </svg>
+                    </div>
+                    <div class="tweet-composer-area">
+                        <div class="tweet-author-info">
+                            <span class="author-name">Cloud Broadcaster</span>
+                            <span class="author-handle">@CloudReleaseInfo</span>
+                        </div>
+                        <textarea id="tweet-textarea" placeholder="What's happening?" aria-label="Tweet composer"></textarea>
+                        <div class="tweet-link-preview" id="tweet-link-preview-box">
+                            <div class="preview-domain">docs.cloud.google.com</div>
+                            <div class="preview-title" id="preview-update-title">BigQuery Release Notes</div>
+                            <div class="preview-desc" id="preview-update-snippet">View official developer documentation for BigQuery.</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Length Indicator and Meta Info -->
+                <div class="composer-meta">
+                    <div class="char-counter-container">
+                        <svg class="progress-ring" width="24" height="24">
+                            <circle class="progress-ring__circle-bg" stroke="rgba(255,255,255,0.1)" stroke-width="2" fill="transparent" r="10" cx="12" cy="12" />
+                            <circle id="char-progress-circle" class="progress-ring__circle" stroke="#1da1f2" stroke-width="2" fill="transparent" r="10" cx="12" cy="12" />
+                        </svg>
+                        <span id="char-count-text">280</span>
+                    </div>
+                    <span class="help-text">You can edit the text before sending. Links are shortened by Twitter automatically.</span>
+                </div>
+            </div>
+            <footer class="modal-footer">
+                <button id="copy-tweet-btn" class="btn btn-secondary">
+                    <svg viewBox="0 0 24 24" width="18" height="18">
+                        <rect x="9" y="9" width="13" height="13" rx="2" ry="2" fill="none" stroke="currentColor" stroke-width="2"/>
+                        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" fill="none" stroke="currentColor" stroke-width="2"/>
+                    </svg>
+                    <span>Copy Text</span>
+                </button>
+                <button id="send-tweet-btn" class="btn btn-tweet">
+                    <svg class="x-icon" viewBox="0 0 24 24" width="16" height="16">
+                        <path fill="currentColor" d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
+                    </svg>
+                    <span>Tweet on X</span>
+                </button>
+            </footer>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast" role="alert" aria-live="polite">
+        <span id="toast-message">Success message here</span>
+    </div>
+
+    <footer class="app-footer">
+        <div class="footer-container">
+            <p>BigQuery Release Notes Tracker &bull; Powered by Flask, HTML5 &amp; CSS3</p>
+            <p class="xml-source-link">Source XML Feed: <a href="https://docs.cloud.google.com/feeds/bigquery-release-notes.xml" target="_blank" rel="noopener noreferrer">BigQuery RSS Feed</a></p>
+        </div>
+    </footer>
+
+    <!-- App Script -->
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
