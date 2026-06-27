@@ -28,3 +28,9 @@ feed_snippet.xml
 inspect_feed.py
 inspect_feed_details.py
 inspect_feed_content.py
+
+# Local environment variables
+.env
+.env.local
+.env.*
+
